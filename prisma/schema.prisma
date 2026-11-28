@@ -1,0 +1,100 @@
+// Local development uses SQLite. For production PostgreSQL, change `provider` to "postgresql"
+// and point `DATABASE_URL` to your PostgreSQL connection string.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Lead {
+  id               String            @id @default(cuid())
+  name             String
+  phone            String
+  email            String?
+  entryVertical    String
+  targetBoard      String?
+  attemptCount     Int               @default(0)
+  message          String?
+  source           String            @default("website")
+  utmSource        String?
+  utmMedium        String?
+  utmCampaign      String?
+  whatsappUrl      String?
+  auditSubmissions AuditSubmission[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([entryVertical])
+  @@index([createdAt])
+}
+
+model AuditSubmission {
+  id                  String   @id @default(cuid())
+  leadId              String?
+  lead                Lead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  candidateName       String
+  phone               String
+  entryVertical       String
+  attemptCount        Int      @default(0)
+  answersJson         String
+  totalScore          Int
+  maxScore            Int
+  roteDependenceScore Int      @default(0)
+  originalityScore    Int      @default(0)
+  readinessBand       String
+  blindSpotsJson      String   @default("[]")
+  olqBreakdownJson    String
+  recommendationsJson String
+  createdAt           DateTime @default(now())
+
+  @@index([entryVertical])
+  @@index([createdAt])
+}
+
+model CaseStudy {
+  id                   String   @id @default(cuid())
+  slug                 String   @unique
+  candidateName        String
+  entryVertical        String
+  board                String
+  attemptNumber        Int
+  recommendationStatus String
+  headline             String
+  summary              String
+  challenge            String
+  intervention         String
+  outcome              String
+  mentorNotes          String?
+  featured             Boolean  @default(false)
+  published            Boolean  @default(true)
+  publishedAt          DateTime @default(now())
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([entryVertical])
+  @@index([featured])
+  @@index([published])
+}
+
+model Guide {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  title           String
+  category        String
+  entryVertical   String?
+  excerpt         String
+  content         String
+  readTimeMinutes Int      @default(5)
+  author          String   @default("Lt Col Ganesh Sir")
+  published       Boolean  @default(true)
+  publishedAt     DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([category])
+  @@index([published])
+}
