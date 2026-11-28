@@ -261,42 +261,48 @@ export async function POST(request: Request) {
       blindSpots: computed.blindSpots.map((b) => b.title),
     });
 
-    const submission = await prisma.$transaction(async (tx) => {
-      const lead = await tx.lead.create({
-        data: {
-          name: data.candidateName,
-          phone: data.phone,
-          email: data.email || null,
-          entryVertical: data.entryVertical,
-          attemptCount: data.attemptCount,
-          source: "ssb-readiness-audit",
-          message: `Audit Score: ${computed.totalScore}/${computed.maxScore} (${computed.readinessBand})`,
-          whatsappUrl,
-        },
-      });
+    let submissionId = `local-${Date.now().toString(36)}`;
+    try {
+      const submission = await prisma.$transaction(async (tx) => {
+        const lead = await tx.lead.create({
+          data: {
+            name: data.candidateName,
+            phone: data.phone,
+            email: data.email || null,
+            entryVertical: data.entryVertical,
+            attemptCount: data.attemptCount,
+            source: "ssb-readiness-audit",
+            message: `Audit Score: ${computed.totalScore}/${computed.maxScore} (${computed.readinessBand})`,
+            whatsappUrl,
+          },
+        });
 
-      return tx.auditSubmission.create({
-        data: {
-          leadId: lead.id,
-          candidateName: data.candidateName,
-          phone: data.phone,
-          entryVertical: data.entryVertical,
-          attemptCount: data.attemptCount,
-          answersJson: JSON.stringify(data.answers),
-          totalScore: computed.totalScore,
-          maxScore: computed.maxScore,
-          roteDependenceScore: computed.roteDependenceScore,
-          originalityScore: computed.originalityScore,
-          readinessBand: computed.readinessBand,
-          blindSpotsJson: JSON.stringify(computed.blindSpots),
-          olqBreakdownJson: JSON.stringify(computed.olqBreakdown),
-          recommendationsJson: JSON.stringify(computed.recommendations),
-        },
+        return tx.auditSubmission.create({
+          data: {
+            leadId: lead.id,
+            candidateName: data.candidateName,
+            phone: data.phone,
+            entryVertical: data.entryVertical,
+            attemptCount: data.attemptCount,
+            answersJson: JSON.stringify(data.answers),
+            totalScore: computed.totalScore,
+            maxScore: computed.maxScore,
+            roteDependenceScore: computed.roteDependenceScore,
+            originalityScore: computed.originalityScore,
+            readinessBand: computed.readinessBand,
+            blindSpotsJson: JSON.stringify(computed.blindSpots),
+            olqBreakdownJson: JSON.stringify(computed.olqBreakdown),
+            recommendationsJson: JSON.stringify(computed.recommendations),
+          },
+        });
       });
-    });
+      submissionId = submission.id;
+    } catch (dbError) {
+      console.error("POST /api/audit DB error (returning computed report anyway):", dbError);
+    }
 
     const response: AuditResultResponse = {
-      submissionId: submission.id,
+      submissionId,
       ...computed,
     };
 

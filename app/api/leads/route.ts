@@ -29,7 +29,7 @@ const leadPayloadSchema = z.object({
   targetBoard: z.string().trim().max(120).optional(),
   attemptCount: z.coerce.number().int().min(0).max(20).optional().default(0),
   message: z.string().trim().max(1000).optional(),
-  source: z.string().trim().max(80).optional().default("website"),
+  source: z.string().trim().max(255).optional().default("website"),
   utmSource: z.string().trim().max(120).optional(),
   utmMedium: z.string().trim().max(120).optional(),
   utmCampaign: z.string().trim().max(120).optional(),
@@ -58,26 +58,32 @@ export async function POST(request: Request) {
       attemptCount: data.attemptCount,
     });
 
-    const lead = await prisma.lead.create({
-      data: {
-        name: data.name,
-        phone: data.phone,
-        email: data.email || null,
-        entryVertical: data.entryVertical,
-        targetBoard: data.targetBoard || null,
-        attemptCount: data.attemptCount ?? 0,
-        message: data.message || null,
-        source: data.source || "website",
-        utmSource: data.utmSource || null,
-        utmMedium: data.utmMedium || null,
-        utmCampaign: data.utmCampaign || null,
-        whatsappUrl,
-      },
-    });
+    let leadId = `local-${Date.now().toString(36)}`;
+    try {
+      const lead = await prisma.lead.create({
+        data: {
+          name: data.name,
+          phone: data.phone,
+          email: data.email || null,
+          entryVertical: data.entryVertical,
+          targetBoard: data.targetBoard || null,
+          attemptCount: data.attemptCount ?? 0,
+          message: data.message || null,
+          source: data.source || "website",
+          utmSource: data.utmSource || null,
+          utmMedium: data.utmMedium || null,
+          utmCampaign: data.utmCampaign || null,
+          whatsappUrl,
+        },
+      });
+      leadId = lead.id;
+    } catch (dbError) {
+      console.error("POST /api/leads DB error (returning WhatsApp link anyway):", dbError);
+    }
 
     const response: LeadResponse = {
       success: true,
-      leadId: lead.id,
+      leadId,
       whatsappUrl,
     };
 
