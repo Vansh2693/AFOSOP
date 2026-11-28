@@ -2,6 +2,7 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CaseStudiesSection from "@/components/CaseStudiesSection";
+import YouTubeSection from "@/components/YouTubeSection";
 import Reveal from "@/components/Reveal";
 import {
   buildMetadata,
@@ -356,6 +357,9 @@ export default function HomePage() {
 
         {/* DIGITIZED WORD-OF-MOUTH SECTION */}
         <CaseStudiesSection />
+
+        {/* MOST WATCHED YOUTUBE BRIEFINGS */}
+        <YouTubeSection />
 
         {/* FINAL REALITY CHECK CTA BANNER */}
         <section className="border-t border-[#526B50]/30 bg-[#243B2E] py-16 text-white">
